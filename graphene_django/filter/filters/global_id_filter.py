@@ -2,6 +2,7 @@ from django_filters import Filter, MultipleChoiceFilter
 from graphql_relay.node.node import from_global_id
 
 from ...forms import GlobalIDFormField, GlobalIDMultipleChoiceField
+from .list_filter import ListFilter
 
 
 class GlobalIDFilter(Filter):
@@ -25,3 +26,12 @@ class GlobalIDMultipleChoiceFilter(MultipleChoiceFilter):
     def filter(self, qs, value):
         gids = [from_global_id(v)[1] for v in value]
         return super().filter(qs, gids)
+
+
+class GlobalIDListFilter(ListFilter):
+    """List filter (``__in``) that decodes Relay global IDs."""
+
+    def filter(self, qs, value):
+        if value:
+            value = [from_global_id(v)[1] for v in value]
+        return super().filter(qs, value)

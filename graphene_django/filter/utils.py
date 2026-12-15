@@ -5,6 +5,7 @@ import graphene
 
 from ..forms import GlobalIDFormField, GlobalIDMultipleChoiceField
 from .filters import ListFilter, RangeFilter, TypedFilter
+from .filters.global_id_filter import GlobalIDFilter, GlobalIDListFilter
 from .filterset import custom_filterset_factory, setup_filterset
 
 
@@ -139,7 +140,12 @@ def replace_csv_filters(filterset_class):
 
         filter_type = filter_field.lookup_expr
         if filter_type == "in":
-            filterset_class.base_filters[name] = ListFilter(
+            filter_class = (
+                GlobalIDListFilter
+                if isinstance(filter_field, GlobalIDFilter)
+                else ListFilter
+            )
+            filterset_class.base_filters[name] = filter_class(
                 field_name=filter_field.field_name,
                 lookup_expr=filter_field.lookup_expr,
                 label=filter_field.label,

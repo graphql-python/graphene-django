@@ -1302,3 +1302,36 @@ def test_only_custom_filters():
 
     field = DjangoFilterConnectionField(ReporterFilterNode)
     assert_arguments(field, "some_filter")
+
+
+@pytest.mark.django_db
+def test_global_id_in_filter_decodes_ids():
+    from graphql_relay import to_global_id
+
+    r1 = Reporter.objects.create(first_name="r1", last_name="r1", email="r1@test.com")
+    r2 = Reporter.objects.create(first_name="r2", last_name="r2", email="r2@test.com")
+    Article.objects.create(headline="a1", reporter=r1, editor=r1)
+    Article.objects.create(headline="a2", reporter=r2, editor=r2)
+
+    class ArticleFilterNode(DjangoObjectType):
+        class Meta:
+            model = Article
+            interfaces = (Node,)
+            fields = "__all__"
+            filter_fields = {"reporter": ["exact", "in"]}
+
+    class Query(ObjectType):
+        all_articles = DjangoFilterConnectionField(ArticleFilterNode)
+
+    gid = to_global_id("ReporterNode", r1.pk)
+    query = """
+        query {
+            allArticles(reporter_In: ["%s"]) {
+                edges { node { headline } }
+            }
+        }
+    """ % gid
+    result = Schema(query=Query).execute(query)
+    assert not result.errors
+    edges = result.data["allArticles"]["edges"]
+    assert [e["node"]["headline"] for e in edges] == ["a1"]
