@@ -53,6 +53,9 @@ def test_mutation_error_camelcased(graphene_settings):
     class ExtraPetForm(PetForm):
         test_field = forms.CharField(required=True)
 
+        def clean(self):
+            raise ValidationError("Form error")
+
     class PetType(DjangoObjectType):
         class Meta:
             model = Pet
@@ -65,10 +68,10 @@ def test_mutation_error_camelcased(graphene_settings):
             form_class = ExtraPetForm
 
     result = PetMutation.mutate_and_get_payload(None, None)
-    assert {f.field for f in result.errors} == {"name", "age", "testField"}
+    assert {f.field for f in result.errors} == {"name", "age", "testField", "__all__"}
     graphene_settings.CAMELCASE_ERRORS = False
     result = PetMutation.mutate_and_get_payload(None, None)
-    assert {f.field for f in result.errors} == {"name", "age", "test_field"}
+    assert {f.field for f in result.errors} == {"name", "age", "test_field", "__all__"}
 
 
 class MockQuery(ObjectType):
