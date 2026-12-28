@@ -807,6 +807,45 @@ class TestDjangoObjectType:
             }"""
         )
 
+    def test_django_objecttype_convert_choices_enum_per_type_same_model(
+        self, PetModel
+    ):
+        # Two types for the same model may convert different choice
+        # fields to enums; neither may inherit the other's conversion
+        # from the converted-field cache.
+        class PetKindEnum(DjangoObjectType):
+            class Meta:
+                model = PetModel
+                convert_choices_to_enum = ["kind"]
+                fields = "__all__"
+
+        class PetCutenessEnum(DjangoObjectType):
+            class Meta:
+                model = PetModel
+                convert_choices_to_enum = ["cuteness"]
+                fields = "__all__"
+
+        class Query(ObjectType):
+            pet_kind = Field(PetKindEnum)
+            pet_cuteness = Field(PetCutenessEnum)
+
+        schema = str(Schema(query=Query))
+
+        assert (
+            "type PetKindEnum {\n"
+            "  id: ID!\n"
+            "  kind: TestsPetModelKindChoices!\n"
+            "  cuteness: Int!\n"
+            "}"
+        ) in schema
+        assert (
+            "type PetCutenessEnum {\n"
+            "  id: ID!\n"
+            "  kind: String!\n"
+            "  cuteness: TestsPetModelCutenessChoices!\n"
+            "}"
+        ) in schema
+
 
 @with_local_registry
 def test_django_objecttype_name_connection_propagation():

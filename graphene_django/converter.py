@@ -151,16 +151,21 @@ def convert_choice_field_to_enum(field, name=None):
 def convert_django_field_with_choices(
     field, registry=None, convert_choices_to_enum=None
 ):
-    if registry is not None:
-        converted = registry.get_converted_field(field)
-        if converted:
-            return converted
     choices = getattr(field, "choices", None)
     if convert_choices_to_enum is None:
         convert_choices_to_enum = bool(
             graphene_settings.DJANGO_CHOICE_FIELD_ENUM_CONVERT
         )
-    if choices and convert_choices_to_enum:
+    # The same model field can be converted with or without an enum
+    # depending on the DjangoObjectType, so the resolved flag must be
+    # part of the cache key; otherwise the first conversion wins for
+    # every type sharing the registry.
+    convert_to_enum = bool(choices and convert_choices_to_enum)
+    if registry is not None:
+        converted = registry.get_converted_field(field, convert_to_enum)
+        if converted:
+            return converted
+    if convert_to_enum:
         EnumCls = convert_choice_field_to_enum(field)
         required = not (field.blank or field.null)
 
@@ -170,7 +175,7 @@ def convert_django_field_with_choices(
     else:
         converted = convert_django_field(field, registry)
     if registry is not None:
-        registry.register_converted_field(field, converted)
+        registry.register_converted_field(field, converted, convert_to_enum)
     return converted
 
 
