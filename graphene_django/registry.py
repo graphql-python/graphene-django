@@ -19,11 +19,13 @@ class Registry:
     def get_type_for_model(self, model):
         return self._registry.get(model)
 
-    def register_converted_field(self, field, converted):
-        self._field_registry[field] = converted
+    def register_converted_field(
+        self, field, converted, convert_choices_to_enum=False
+    ):
+        self._field_registry[(field, convert_choices_to_enum)] = converted
 
-    def get_converted_field(self, field):
-        return self._field_registry.get(field)
+    def get_converted_field(self, field, convert_choices_to_enum=False):
+        return self._field_registry.get((field, convert_choices_to_enum))
 
 
 registry = None
