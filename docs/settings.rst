@@ -106,10 +106,11 @@ Default: ``100``
 ``CAMELCASE_ERRORS``
 --------------------
 
-When set to ``True`` field names in the ``errors`` object will be camel case.
-By default they will be snake case.
+When set to ``True``, mutation errors use camel case for field names.
+Set it to ``False`` to keep the original field names. In both cases,
+Django form errors that apply to the whole form keep the key ``__all__``.
 
-Default: ``False``
+Default: ``True``
 
 .. code:: python
 
@@ -118,7 +119,7 @@ Default: ``False``
    }
 
    # result = schema.execute(...)
-   print(result.errors)
+   print(result.data['myMutation']['errors'])
    # [
    #     {
    #         'field': 'test_field',
@@ -133,7 +134,7 @@ Default: ``False``
    }
 
    # result = schema.execute(...)
-   print(result.errors)
+   print(result.data['myMutation']['errors'])
    # [
    #     {
    #         'field': 'testField',

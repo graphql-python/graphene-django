@@ -1,6 +1,7 @@
 import inspect
 
 import django
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import connection, models, transaction
 from django.db.models.manager import Manager
 from django.utils.encoding import force_str
@@ -27,7 +28,9 @@ def isiterable(value):
 def _camelize_django_str(s):
     if isinstance(s, Promise):
         s = force_str(s)
-    return to_camel_case(s) if isinstance(s, str) else s
+    if isinstance(s, str) and s != NON_FIELD_ERRORS:
+        return to_camel_case(s)
+    return s
 
 
 def camelize(data):
