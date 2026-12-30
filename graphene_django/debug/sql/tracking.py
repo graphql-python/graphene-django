@@ -110,19 +110,32 @@ class NormalCursorWrapper:
             conn = self.db.connection
             vendor = getattr(conn, "vendor", "unknown")
 
+            executed_sql = self.db.ops.last_executed_query(
+                self.cursor, sql, self._quote_params(params)
+            )
+            if isinstance(executed_sql, bytes):
+                executed_sql = self._decode(executed_sql)
+
+            if isinstance(sql, str):
+                raw_sql = sql
+            elif isinstance(sql, bytes):
+                raw_sql = self._decode(sql)
+            elif isinstance(executed_sql, str):
+                raw_sql = executed_sql
+            else:
+                raw_sql = ""
+
             params = {
                 "vendor": vendor,
                 "alias": alias,
-                "sql": self.db.ops.last_executed_query(
-                    self.cursor, sql, self._quote_params(params)
-                ),
+                "sql": executed_sql,
                 "duration": duration,
-                "raw_sql": sql,
+                "raw_sql": raw_sql,
                 "params": _params,
                 "start_time": start_time,
                 "stop_time": stop_time,
                 "is_slow": duration > 10,
-                "is_select": sql.lower().strip().startswith("select"),
+                "is_select": raw_sql.lstrip().lower().startswith("select"),
             }
 
             if vendor == "postgresql":
