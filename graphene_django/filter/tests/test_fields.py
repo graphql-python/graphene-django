@@ -5,7 +5,17 @@ import pytest
 from django.db.models import TextField, Value
 from django.db.models.functions import Concat
 
-from graphene import Argument, Boolean, Decimal, Field, ObjectType, Schema, String
+from graphene import (
+    Argument,
+    Boolean,
+    Date,
+    Decimal,
+    Field,
+    Int,
+    ObjectType,
+    Schema,
+    String,
+)
 from graphene.relay import Node
 from graphene_django import DjangoObjectType
 from graphene_django.forms import GlobalIDFormField, GlobalIDMultipleChoiceField
@@ -97,6 +107,22 @@ def test_filter_explicit_filterset_arguments():
 def test_filter_shortcut_filterset_arguments_list():
     field = DjangoFilterConnectionField(ArticleNode, fields=["pub_date", "reporter"])
     assert_arguments(field, "pub_date", "reporter")
+
+
+def test_date_transform_filter_arguments():
+    field = DjangoFilterConnectionField(
+        ArticleNode,
+        fields={
+            "pub_date": ["exact", "year", "month", "day", "year__gte", "year__isnull"],
+            "pub_date_time": ["date", "hour"],
+        },
+    )
+    assert field.args["pub_date"].type is Date
+    for lookup in ("year", "month", "day", "year__gte"):
+        assert field.args[f"pub_date__{lookup}"].type is Int
+    assert field.args["pub_date__year__isnull"].type is Boolean
+    assert field.args["pub_date_time__date"].type is Date
+    assert field.args["pub_date_time__hour"].type is Int
 
 
 def test_filter_shortcut_filterset_arguments_dict():
