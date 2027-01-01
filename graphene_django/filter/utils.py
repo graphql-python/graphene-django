@@ -1,5 +1,5 @@
 from django import forms
-from django_filters.utils import get_model_field
+from django_filters.utils import get_model_field, resolve_field
 
 import graphene
 
@@ -46,15 +46,20 @@ def get_filtering_args_from_filterset(filterset_class, type):
             # First check if the filter input type has been explicitly given
             field_type = filter_field.input_type
         else:
-            if name not in filterset_class.declared_filters or isinstance(
-                filter_field, TypedFilter
-            ):
-                # Get the filter field for filters that are no explicitly declared.
+            generated = name not in filterset_class.declared_filters
+            if generated or isinstance(filter_field, TypedFilter):
+                model_field = get_model_field(model, filter_field.field_name)
+                # Transforms such as date__year change the filter's input type.
+                if (
+                    generated
+                    and model_field
+                    and not model_field.get_lookup(filter_type)
+                ):
+                    model_field, filter_type = resolve_field(model_field, filter_type)
+
                 if filter_type == "isnull":
                     field_type = graphene.Boolean
                 else:
-                    model_field = get_model_field(model, filter_field.field_name)
-
                     # Get the form field either from:
                     #  1. the formfield corresponding to the model field
                     #  2. the field defined on filter
@@ -63,8 +68,8 @@ def get_filtering_args_from_filterset(filterset_class, type):
                     if not form_field:
                         form_field = filter_field.field
 
-                    # First try to get the matching field type from the GraphQL DjangoObjectType
-                    if model_field:
+                    # Transform output fields may not belong to a model.
+                    if hasattr(model_field, "model"):
                         if (
                             isinstance(form_field, forms.ModelChoiceField)
                             or isinstance(form_field, forms.ModelMultipleChoiceField)
